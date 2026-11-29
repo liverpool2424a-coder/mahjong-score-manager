@@ -1,4 +1,4 @@
-const CACHE_NAME = "mahjong-scorebook-v31-auto-on-commit";
+const CACHE_NAME = "mahjong-scorebook-v31-seamless-focus";
 
 const APP_SHELL = [
   "./",
