@@ -246,11 +246,29 @@ body.history-page-active .header > div:last-child{
 </style><style>
 #scoreBody .auto{cursor:default;user-select:none}
 #settlements .score-value{cursor:default;user-select:none}
-</style><style>.draft-status{font-size:12px;color:#344231;margin:0 0 8px}.streak-card{background:#eef3e9;border:1px solid #d4ddd0;border-radius:12px;padding:12px;margin-top:12px}.streak-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.streak-item{background:#fffef7;border:1px solid #d4ddd0;border-radius:9px;padding:9px}.streak-item small{display:block;color:#303830;font-size:11px}.streak-item strong{font-size:19px;color:#111811}.recent-ranks{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.rank-pill{padding:5px 8px;border-radius:7px;background:#e4eee0;color:#17371d;font-weight:800;font-size:12px}</style></head>
+</style><style>.draft-status{font-size:12px;color:#344231;margin:0 0 8px}.streak-card{background:#eef3e9;border:1px solid #d4ddd0;border-radius:12px;padding:12px;margin-top:12px}.streak-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.streak-item{background:#fffef7;border:1px solid #d4ddd0;border-radius:9px;padding:9px}.streak-item small{display:block;color:#303830;font-size:11px}.streak-item strong{font-size:19px;color:#111811}.recent-ranks{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.rank-pill{padding:5px 8px;border-radius:7px;background:#e4eee0;color:#17371d;font-weight:800;font-size:12px}</style><style>
+/* 対局情報はスマホでもレートとチップレートを2列に固定 */
+.game-info-card{padding:0!important;overflow:hidden}
+.game-info-summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:13px 15px;min-height:48px;color:#111811;font-weight:800;font-size:17px}
+.game-info-summary::-webkit-details-marker{display:none}
+.game-info-summary::marker{content:''}
+.game-info-preview{margin-left:auto;font-size:11px;font-weight:600;color:#344231;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
+.game-info-arrow{width:9px;height:9px;border-right:2px solid #334b34;border-bottom:2px solid #334b34;transform:rotate(225deg);margin:4px 4px 0 3px;flex-shrink:0}
+.game-info-card details:not([open]) .game-info-arrow{transform:rotate(45deg);margin-top:-4px}
+.game-info-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px;padding:0 15px 15px}
+.game-info-fields>div{min-width:0}
+.game-info-fields input{width:100%;min-width:0;box-sizing:border-box}
+.game-info-fields label{font-size:12px;line-height:1.35;min-height:30px}
+@media(max-width:480px){.game-info-summary{padding:11px 12px;font-size:15px}.game-info-fields{gap:9px;padding:0 10px 12px}.game-info-fields label{font-size:11px;min-height:29px}.game-info-fields input{padding:8px 5px;font-size:15px}.game-info-fields .footnote{font-size:10px}}
+</style></head>
 <body>
 <div class="wrap">
   <header class="header"><div><div class="eyebrow">MAHJONG SCOREBOOK</div><h1>麻雀成績管理</h1><button id="installApp" class="btn install-btn">ホーム画面に追加</button></div><div><label>対局形式</label><select id="mode"><option value="4">4人麻雀</option><option value="3">3人麻雀</option></select></div></header>
-  <main id="pageInput" class="app-page active" data-page="input"><section class="card green"><h2 class="title">対局情報</h2><div class="grid g3"><div><label>レート（1,000点あたり・円）</label><input id="rate" type="number" min="0" value="50"></div><div><label>チップレート（1枚あたり・円）</label><input id="chipRate" type="number" min="0" value="100"></div><div><label>ゲーム代合計（円）</label><input id="gameFee" type="number" min="0" step="1" value="0"><div id="feeNote" class="footnote"></div></div><div><label>対局日</label><input id="playedDate" type="date"><div class="footnote">通常は今日の日付です。過去データの登録時だけ変更してください。</div></div></div></section>
+  <main id="pageInput" class="app-page active" data-page="input"><section class="card green game-info-card" id="gameInfoCard">
+<details id="gameInfoDetails" open>
+<summary class="game-info-summary"><span>対局情報</span><span class="game-info-preview" id="gameInfoPreview"></span><span class="game-info-arrow" aria-hidden="true"></span></summary>
+<div class="game-info-fields"><div><label>レート（1,000点あたり・円）</label><input id="rate" type="number" min="0" value="50"></div><div><label>チップレート（1枚あたり・円）</label><input id="chipRate" type="number" min="0" value="100"></div><div><label>ゲーム代合計（円）</label><input id="gameFee" type="number" min="0" step="1" value="0"><div id="feeNote" class="footnote"></div></div><div><label>対局日</label><input id="playedDate" type="date"><div class="footnote">通常は今日の日付です。過去データの登録時だけ変更してください。</div></div></div>
+</details></section>
   <section class="card" id="currentMatch"><h2 class="title">今回の対局</h2><div id="editNote" class="edit-note"></div><div id="draftStatus" class="draft-status" aria-live="polite"></div><div id="players" class="grid g4"></div><div class="table-wrap"><table><thead id="scoreHead"></thead><tbody id="scoreBody"></tbody><tfoot id="scoreFoot"></tfoot></table></div><button id="addRow" class="btn full" style="margin-top:12px">＋ 成績行を追加</button><h3>点数・チップ・収支集計</h3><div id="settlements" class="grid g4"></div><div id="error" class="error"></div><div class="actions"><button id="reset" class="btn">今回をリセット</button><button id="settle" class="btn primary" style="flex:1">今回の対局を確定</button></div></section>
   </main><main id="pageHistory" class="app-page" data-page="history"><section class="card history-filter-card"><h2 class="title">表示条件</h2><div class="grid g3"><div><label>期間</label><select id="periodFilter"><option value="all">全期間</option><option value="month">今月</option><option value="year">今年</option><option value="last10">直近10セット</option></select></div><div><label>形式</label><select id="modeFilter"><option value="all">全形式</option><option value="4">4人麻雀</option><option value="3">3人麻雀</option></select></div><div><label>表示件数</label><div id="filterCount" class="filter-count">0セット</div></div></div></section><section class="card"><h2 class="title">プレイヤー別 通算成績</h2><div id="records" class="records"></div></section>
   <section class="card"><h2 class="title">確定済み対局</h2><div id="history" class="history"></div></section><section class="cloud-panel bottom-settings"><h2 class="title settings-title">共有・編集者設定</h2><div class="room-title"><span id="cloudRoomName">共有ルームを読み込み中</span> <span id="cloudRole" class="badge">接続中</span></div><div class="muted">共有コード：<span id="cloudShareCode" class="share-code">A856F3E7</span></div><div class="cloud-row" style="margin-top:10px"><div><label>編集者メールアドレス</label><input id="adminEmail" type="email" inputmode="email" autocomplete="email" placeholder="編集者メール"></div><button id="sendMagicLink" class="btn">編集者ログインリンクを送信</button><button id="logoutAdmin" class="btn" style="display:none">ログアウト</button><button id="copyShareUrl" class="btn">共有URLをコピー</button><button id="refreshCloud" class="btn">更新</button></div><div id="cloudStatus" class="cloud-status">Supabaseへ接続しています…</div></section></main>
@@ -534,4 +552,19 @@ settleForDraft.onclick=async function(e){
   await previousSettleForDraft.call(this,e);
   if(state.rows!==oldRows&&state.editingId===null){clearDraft();draftClearedAfterSave=true;}
 };
+</script><script>
+(function(){
+ const details=document.getElementById('gameInfoDetails');
+ const preview=document.getElementById('gameInfoPreview');
+ const key='mahjong-game-info-open-v1';
+ try{if(localStorage.getItem(key)==='closed')details.open=false}catch(e){}
+ function updatePreview(){
+   const rate=document.getElementById('rate').value||'0';
+   const chip=document.getElementById('chipRate').value||'0';
+   preview.textContent=`レート ${rate} / チップ ${chip}`;
+ }
+ details.addEventListener('toggle',()=>{try{localStorage.setItem(key,details.open?'open':'closed')}catch(e){}updatePreview()});
+ ['rate','chipRate','gameFee','playedDate'].forEach(id=>document.getElementById(id).addEventListener('input',updatePreview));
+ updatePreview();
+})();
 </script></body></html>
