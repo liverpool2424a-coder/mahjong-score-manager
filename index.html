@@ -260,6 +260,29 @@ body.history-page-active .header > div:last-child{
 .game-info-fields input{width:100%;min-width:0;box-sizing:border-box}
 .game-info-fields label{font-size:12px;line-height:1.35;min-height:30px}
 @media(max-width:480px){.game-info-summary{padding:11px 12px;font-size:15px}.game-info-fields{gap:9px;padding:0 10px 12px}.game-info-fields label{font-size:11px;min-height:29px}.game-info-fields input{padding:8px 5px;font-size:15px}.game-info-fields .footnote{font-size:10px}}
+</style><style>
+/* スマホ操作のためのレイアウト */
+.player-select-details{border:1px solid #d2ddcf;border-radius:11px;background:#eef3e9;margin-top:10px;padding:0 9px}
+.player-select-details summary{cursor:pointer;min-height:43px;display:flex;align-items:center;font-size:13px;font-weight:800;color:#203720;list-style:none}
+.player-select-details summary::after{content:'⌄';margin-left:auto;font-size:18px}
+.player-select-details[open] summary::after{content:'⌃'}
+.player-select-details #players{padding:0 0 10px}
+#scoreBody tr.active-score-row td{background:#fff3cb!important}
+#scoreBody tr.active-score-row input{border-color:#b78524!important;box-shadow:0 0 0 2px rgba(183,133,36,.2)}
+.match-actions{display:flex!important;flex-direction:column!important;gap:0!important;margin-top:16px!important}
+.match-actions #settle{width:100%;min-height:50px;font-size:16px}
+.match-actions #reset{align-self:flex-end;margin-top:32px!important;min-height:42px;border:1px solid #b45b5b!important;background:#fff7f6!important;color:#a52c2c!important;font-size:13px}
+.history-card .history-accordion{margin-top:9px}
+.history-card .history-accordion>summary{list-style:none;cursor:pointer;border:1px solid #b4c8b0;border-radius:9px;background:#f8fbf6;color:#244f28;padding:10px 12px;font-size:13px;font-weight:800;text-align:center}
+.history-card .history-accordion>summary::-webkit-details-marker{display:none}
+.history-card .history-accordion>summary::after{content:' ▼'}
+.history-card .history-accordion[open]>summary::after{content:' ▲'}
+.history-card .history-accordion .history-card-grid{margin-top:10px}
+/* GitHub Pagesではバッジ領域を避ける必要がない */
+.bottom-nav{left:0!important;right:0!important;bottom:0!important;transform:none!important;width:100%!important;max-width:none!important;min-width:0!important;border-radius:14px 14px 0 0!important;padding:6px max(12px,env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right))!important;justify-content:space-evenly!important}
+.bottom-nav .nav-item{max-width:240px!important;min-height:53px!important}
+.viewer .bottom-nav{width:100%!important}
+body{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
 </style></head>
 <body>
 <div class="wrap">
@@ -269,7 +292,7 @@ body.history-page-active .header > div:last-child{
 <summary class="game-info-summary"><span>対局情報</span><span class="game-info-preview" id="gameInfoPreview"></span><span class="game-info-arrow" aria-hidden="true"></span></summary>
 <div class="game-info-fields"><div><label>レート（1,000点あたり・円）</label><input id="rate" type="number" min="0" value="50"></div><div><label>チップレート（1枚あたり・円）</label><input id="chipRate" type="number" min="0" value="100"></div><div><label>ゲーム代合計（円）</label><input id="gameFee" type="number" min="0" step="1" value="0"><div id="feeNote" class="footnote"></div></div><div><label>対局日</label><input id="playedDate" type="date"><div class="footnote">通常は今日の日付です。過去データの登録時だけ変更してください。</div></div></div>
 </details></section>
-  <section class="card" id="currentMatch"><h2 class="title">今回の対局</h2><div id="editNote" class="edit-note"></div><div id="draftStatus" class="draft-status" aria-live="polite"></div><div id="players" class="grid g4"></div><div class="table-wrap"><table><thead id="scoreHead"></thead><tbody id="scoreBody"></tbody><tfoot id="scoreFoot"></tfoot></table></div><button id="addRow" class="btn full" style="margin-top:12px">＋ 成績行を追加</button><h3>点数・チップ・収支集計</h3><div id="settlements" class="grid g4"></div><div id="error" class="error"></div><div class="actions"><button id="reset" class="btn">今回をリセット</button><button id="settle" class="btn primary" style="flex:1">今回の対局を確定</button></div></section>
+  <section class="card" id="currentMatch"><h2 class="title">今回の対局</h2><div id="editNote" class="edit-note"></div><div id="draftStatus" class="draft-status" aria-live="polite"></div><div class="table-wrap"><table><thead id="scoreHead"></thead><tbody id="scoreBody"></tbody><tfoot id="scoreFoot"></tfoot></table></div><details id="playerSelectDetails" class="player-select-details"><summary>参加者を変更</summary><div id="players" class="grid g4"></div></details><button id="addRow" class="btn full" style="margin-top:12px">＋ 成績行を追加</button><h3>点数・チップ・収支集計</h3><div id="settlements" class="grid g4"></div><div id="error" class="error"></div><div class="actions match-actions"><button id="settle" class="btn primary">今回の対局を確定</button><button id="reset" class="btn danger">今回をリセット</button></div></section>
   </main><main id="pageHistory" class="app-page" data-page="history"><section class="card history-filter-card"><h2 class="title">表示条件</h2><div class="grid g3"><div><label>期間</label><select id="periodFilter"><option value="all">全期間</option><option value="month">今月</option><option value="year">今年</option><option value="last10">直近10セット</option></select></div><div><label>形式</label><select id="modeFilter"><option value="all">全形式</option><option value="4">4人麻雀</option><option value="3">3人麻雀</option></select></div><div><label>表示件数</label><div id="filterCount" class="filter-count">0セット</div></div></div></section><section class="card"><h2 class="title">プレイヤー別 通算成績</h2><div id="records" class="records"></div></section>
   <section class="card"><h2 class="title">確定済み対局</h2><div id="history" class="history"></div></section><section class="cloud-panel bottom-settings"><h2 class="title settings-title">共有・編集者設定</h2><div class="room-title"><span id="cloudRoomName">共有ルームを読み込み中</span> <span id="cloudRole" class="badge">接続中</span></div><div class="muted">共有コード：<span id="cloudShareCode" class="share-code">A856F3E7</span></div><div class="cloud-row" style="margin-top:10px"><div><label>編集者メールアドレス</label><input id="adminEmail" type="email" inputmode="email" autocomplete="email" placeholder="編集者メール"></div><button id="sendMagicLink" class="btn">編集者ログインリンクを送信</button><button id="logoutAdmin" class="btn" style="display:none">ログアウト</button><button id="copyShareUrl" class="btn">共有URLをコピー</button><button id="refreshCloud" class="btn">更新</button></div><div id="cloudStatus" class="cloud-status">Supabaseへ接続しています…</div></section></main>
 
@@ -567,5 +590,26 @@ settleForDraft.onclick=async function(e){
  details.addEventListener('toggle',()=>{try{localStorage.setItem(key,details.open?'open':'closed')}catch(e){}updatePreview()});
  ['rate','chipRate','gameFee','playedDate'].forEach(id=>document.getElementById(id).addEventListener('input',updatePreview));
  updatePreview();
+})();
+</script><script>
+(function(){
+ const historyRoot=document.getElementById('history');
+ let applying=false;
+ function enhanceHistory(){
+  if(applying)return;applying=true;
+  try{
+   historyRoot.querySelectorAll('.history-card').forEach(card=>{
+    if(card.dataset.collapsible==='yes')return;
+    const grid=card.querySelector('.history-card-grid');if(!grid)return;
+    const details=document.createElement('details');details.className='history-accordion';
+    const summary=document.createElement('summary');summary.textContent='結果の詳細を見る';
+    details.appendChild(summary);grid.parentNode.insertBefore(details,grid);details.appendChild(grid);
+    const note=card.querySelector('.history-edit-note');if(note)note.remove();
+    card.dataset.collapsible='yes';
+   });
+  }finally{applying=false}
+ }
+ const observer=new MutationObserver(enhanceHistory);
+ observer.observe(historyRoot,{childList:true,subtree:false});enhanceHistory();
 })();
 </script></body></html>
