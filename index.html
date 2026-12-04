@@ -246,12 +246,12 @@ body.history-page-active .header > div:last-child{
 </style><style>
 #scoreBody .auto{cursor:default;user-select:none}
 #settlements .score-value{cursor:default;user-select:none}
-</style></head>
+</style><style>.draft-status{font-size:12px;color:#344231;margin:0 0 8px}.streak-card{background:#eef3e9;border:1px solid #d4ddd0;border-radius:12px;padding:12px;margin-top:12px}.streak-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.streak-item{background:#fffef7;border:1px solid #d4ddd0;border-radius:9px;padding:9px}.streak-item small{display:block;color:#303830;font-size:11px}.streak-item strong{font-size:19px;color:#111811}.recent-ranks{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.rank-pill{padding:5px 8px;border-radius:7px;background:#e4eee0;color:#17371d;font-weight:800;font-size:12px}</style></head>
 <body>
 <div class="wrap">
   <header class="header"><div><div class="eyebrow">MAHJONG SCOREBOOK</div><h1>麻雀成績管理</h1><button id="installApp" class="btn install-btn">ホーム画面に追加</button></div><div><label>対局形式</label><select id="mode"><option value="4">4人麻雀</option><option value="3">3人麻雀</option></select></div></header>
   <main id="pageInput" class="app-page active" data-page="input"><section class="card green"><h2 class="title">対局情報</h2><div class="grid g3"><div><label>レート（1,000点あたり・円）</label><input id="rate" type="number" min="0" value="50"></div><div><label>チップレート（1枚あたり・円）</label><input id="chipRate" type="number" min="0" value="100"></div><div><label>ゲーム代合計（円）</label><input id="gameFee" type="number" min="0" step="1" value="0"><div id="feeNote" class="footnote"></div></div><div><label>対局日</label><input id="playedDate" type="date"><div class="footnote">通常は今日の日付です。過去データの登録時だけ変更してください。</div></div></div></section>
-  <section class="card" id="currentMatch"><h2 class="title">今回の対局</h2><div id="editNote" class="edit-note"></div><div id="players" class="grid g4"></div><div class="table-wrap"><table><thead id="scoreHead"></thead><tbody id="scoreBody"></tbody><tfoot id="scoreFoot"></tfoot></table></div><button id="addRow" class="btn full" style="margin-top:12px">＋ 成績行を追加</button><h3>点数・チップ・収支集計</h3><div id="settlements" class="grid g4"></div><div id="error" class="error"></div><div class="actions"><button id="reset" class="btn">今回をリセット</button><button id="settle" class="btn primary" style="flex:1">今回の対局を確定</button></div></section>
+  <section class="card" id="currentMatch"><h2 class="title">今回の対局</h2><div id="editNote" class="edit-note"></div><div id="draftStatus" class="draft-status" aria-live="polite"></div><div id="players" class="grid g4"></div><div class="table-wrap"><table><thead id="scoreHead"></thead><tbody id="scoreBody"></tbody><tfoot id="scoreFoot"></tfoot></table></div><button id="addRow" class="btn full" style="margin-top:12px">＋ 成績行を追加</button><h3>点数・チップ・収支集計</h3><div id="settlements" class="grid g4"></div><div id="error" class="error"></div><div class="actions"><button id="reset" class="btn">今回をリセット</button><button id="settle" class="btn primary" style="flex:1">今回の対局を確定</button></div></section>
   </main><main id="pageHistory" class="app-page" data-page="history"><section class="card history-filter-card"><h2 class="title">表示条件</h2><div class="grid g3"><div><label>期間</label><select id="periodFilter"><option value="all">全期間</option><option value="month">今月</option><option value="year">今年</option><option value="last10">直近10セット</option></select></div><div><label>形式</label><select id="modeFilter"><option value="all">全形式</option><option value="4">4人麻雀</option><option value="3">3人麻雀</option></select></div><div><label>表示件数</label><div id="filterCount" class="filter-count">0セット</div></div></div></section><section class="card"><h2 class="title">プレイヤー別 通算成績</h2><div id="records" class="records"></div></section>
   <section class="card"><h2 class="title">確定済み対局</h2><div id="history" class="history"></div></section><section class="cloud-panel bottom-settings"><h2 class="title settings-title">共有・編集者設定</h2><div class="room-title"><span id="cloudRoomName">共有ルームを読み込み中</span> <span id="cloudRole" class="badge">接続中</span></div><div class="muted">共有コード：<span id="cloudShareCode" class="share-code">A856F3E7</span></div><div class="cloud-row" style="margin-top:10px"><div><label>編集者メールアドレス</label><input id="adminEmail" type="email" inputmode="email" autocomplete="email" placeholder="編集者メール"></div><button id="sendMagicLink" class="btn">編集者ログインリンクを送信</button><button id="logoutAdmin" class="btn" style="display:none">ログアウト</button><button id="copyShareUrl" class="btn">共有URLをコピー</button><button id="refreshCloud" class="btn">更新</button></div><div id="cloudStatus" class="cloud-status">Supabaseへ接続しています…</div></section></main>
 
@@ -425,4 +425,113 @@ renderHistory=function(){
   historyElement.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{if(!isRoomAdmin)return;if(confirm('この対局を削除しますか？')){const {error}=await sb.from('sessions').delete().eq('id',b.dataset.id).eq('room_id',cloudRoom.id);if(error)return cloudMessage(`削除エラー：${error.message}`,true);await loadCloudRoom()}});
 };
 render();
+</script><script>
+function recentAndStreakStats(name){
+  // 同じ日付の複数セットは安定した順序で処理する。
+  const sessions=[...state.sessions].filter(s=>(s.players||[]).includes(name))
+    .sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)||String(a.id).localeCompare(String(b.id)));
+  const games=[],setPayments=[],lastFlags=[];
+  sessions.forEach(s=>{
+    const index=s.players.indexOf(name);
+    (s.rows||[]).forEach(row=>{
+      const rank=rankFor(row,index);
+      games.push(rank);lastFlags.push(rank===s.mode);
+    });
+    setPayments.push(Number(s.payments?.[index]||0));
+  });
+  const last10=games.slice(-10);
+  function longest(predicate,items){let best=0,run=0;items.forEach(x=>{run=predicate(x)?run+1:0;best=Math.max(best,run)});return best}
+  let currentTop=0;for(let i=games.length-1;i>=0&&games[i]===1;i--)currentTop++;
+  const avg=last10.length?last10.reduce((a,b)=>a+b,0)/last10.length:0;
+  const topRate=last10.length?last10.filter(x=>x===1).length/last10.length*100:0;
+  return{last10,avg,topRate,currentTop,
+    longestTop:longest(x=>x===1,games),longestTop2:longest(x=>x<=2,games),
+    longestNoLast:longest(x=>!x,lastFlags),longestPlus:longest(x=>x>0,setPayments)};
+}
+const originalShowPlayerDetailForStreak=showPlayerDetail;
+showPlayerDetail=function(name){
+  originalShowPlayerDetailForStreak(name);
+  const s=recentAndStreakStats(name),body=document.getElementById('playerDetailBody');if(!body)return;
+  const card=document.createElement('section');card.className='streak-card';
+  card.innerHTML=`<h3>最近の調子（直近10半荘）</h3>
+    <div class="streak-grid"><div class="streak-item"><small>平均順位</small><strong>${s.last10.length?s.avg.toFixed(2):'－'}</strong></div>
+    <div class="streak-item"><small>トップ率</small><strong>${s.last10.length?s.topRate.toFixed(1)+'%':'－'}</strong></div></div>
+    <div class="recent-ranks">${s.last10.length?s.last10.map(x=>`<span class="rank-pill">${x}着</span>`).join(''):'まだ記録がありません'}</div>
+    <h3>連続記録</h3><div class="streak-grid">
+    <div class="streak-item"><small>現在の連続トップ</small><strong>${s.currentTop}半荘</strong></div>
+    <div class="streak-item"><small>最長連続トップ</small><strong>${s.longestTop}半荘</strong></div>
+    <div class="streak-item"><small>最長連続連対</small><strong>${s.longestTop2}半荘</strong></div>
+    <div class="streak-item"><small>最長連続ラス回避</small><strong>${s.longestNoLast}半荘</strong></div>
+    <div class="streak-item"><small>最長連続プラスセット</small><strong>${s.longestPlus}セット</strong></div></div>`;
+  body.appendChild(card);
+};
+</script><script>
+/* 未確定の入力内容を端末に保存。Supabaseの確定済み対局とは分離する。 */
+const DRAFT_PREFIX='mahjong-scorebook-draft-v1:';
+let draftRestoreDone=false,draftSaveTimer=null,draftSavingDisabled=false,draftClearedAfterSave=false;
+function draftStorageKey(){
+  const userId=window.__draftUserId||'local';
+  return DRAFT_PREFIX+activeShareCode+':'+userId;
+}
+function snapshotDraft(){
+  return {version:1,mode:state.mode,players:[...state.players],rate:state.rate,chipRate:state.chipRate,
+    gameFee:state.gameFee,playedDate:state.playedDate,
+    rows:state.rows.map(r=>({id:r.id,scores:[...r.scores]})),chips:[...state.chips],
+    editingId:state.editingId||null,savedAt:new Date().toISOString()};
+}
+function saveDraft(){
+  if(draftSavingDisabled||draftClearedAfterSave||!isRoomAdmin||!draftRestoreDone)return;
+  try{localStorage.setItem(draftStorageKey(),JSON.stringify(snapshotDraft()));
+    const node=document.getElementById('draftStatus');if(node)node.textContent='入力途中を自動保存しました';
+  }catch(e){const node=document.getElementById('draftStatus');if(node)node.textContent='一時保存に失敗しました';}
+}
+function scheduleDraftSave(){draftClearedAfterSave=false;if(draftSavingDisabled||!draftRestoreDone||!isRoomAdmin)return;
+  clearTimeout(draftSaveTimer);draftSaveTimer=setTimeout(saveDraft,250);
+}
+function clearDraft(){clearTimeout(draftSaveTimer);try{localStorage.removeItem(draftStorageKey())}catch(e){}
+  const node=document.getElementById('draftStatus');if(node)node.textContent='';
+}
+function restoreDraftOnce(){
+  if(draftRestoreDone||!isRoomAdmin)return;
+  draftRestoreDone=true;
+  let data;try{data=JSON.parse(localStorage.getItem(draftStorageKey())||'null')}catch(e){}
+  if(!data||data.version!==1)return;
+  // 古い編集対象が削除されていたら復元しない。
+  if(data.editingId&&!state.sessions.some(s=>s.id===data.editingId))return;
+  if(![3,4].includes(Number(data.mode))||!Array.isArray(data.rows)||!Array.isArray(data.players)||!Array.isArray(data.chips))return;
+  state.mode=Number(data.mode);state.players=data.players.slice(0,4);
+  while(state.players.length<4)state.players.push('');
+  state.rate=data.rate;state.chipRate=data.chipRate;state.gameFee=data.gameFee;
+  state.playedDate=data.playedDate||localDateValue();state.editingId=data.editingId||null;
+  state.rows=data.rows.map(r=>({id:r.id||uid(),scores:(r.scores||[]).slice(0,state.mode)}));
+  if(!state.rows.length)state.rows=[newRow(state.mode)];
+  state.chips=data.chips.slice(0,state.mode);
+  render();
+  const node=document.getElementById('draftStatus');if(node)node.textContent='前回の入力途中データを復元しました';
+}
+// DOMイベントのキャプチャ段階で記録。動的に再描画される点数欄にも対応。
+document.addEventListener('input',e=>{if(e.target.closest('#pageInput'))scheduleDraftSave()},true);
+document.addEventListener('change',e=>{if(e.target.closest('#pageInput'))scheduleDraftSave()},true);
+document.addEventListener('click',e=>{if(e.target.closest('#addRow,#scoreBody [data-del],#players .mini-btn'))setTimeout(scheduleDraftSave,0)},true);
+// タブやアプリを閉じる直前のバックアップ。
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft()});
+window.addEventListener('pagehide',saveDraft);
+// 初回クラウド読み込み完了後、本人の一時保存を復元する。
+const originalLoadCloudForDraft=loadCloudRoom;
+loadCloudRoom=async function(){await originalLoadCloudForDraft();if(cloudRoom&&isRoomAdmin)restoreDraftOnce()};
+sb.auth.getUser().then(({data})=>{window.__draftUserId=data?.user?.id||'local';if(cloudRoom&&isRoomAdmin)restoreDraftOnce()});
+sb.auth.onAuthStateChange((_event,session)=>{window.__draftUserId=session?.user?.id||'local';if(_event==='SIGNED_OUT')draftRestoreDone=false;});
+setTimeout(()=>{if(cloudRoom&&isRoomAdmin)restoreDraftOnce()},1000);
+const originalStartEditForDraft=startEdit;
+startEdit=function(id){draftSavingDisabled=true;clearDraft();originalStartEditForDraft(id);draftSavingDisabled=false;scheduleDraftSave()};
+const resetForDraft=document.getElementById('reset');
+resetForDraft.addEventListener('click',()=>{const before=state.rows;setTimeout(()=>{if(state.rows!==before)clearDraft()},0)});
+// 保存成功時のみクリア。既存の保存処理が完了して編集状態が解除されたことを確認。
+const settleForDraft=document.getElementById('settle');
+const previousSettleForDraft=settleForDraft.onclick;
+settleForDraft.onclick=async function(e){
+  const oldRows=state.rows;
+  await previousSettleForDraft.call(this,e);
+  if(state.rows!==oldRows&&state.editingId===null){clearDraft();draftClearedAfterSave=true;}
+};
 </script></body></html>
