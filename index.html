@@ -605,7 +605,17 @@ sb.auth.getUser().then(({data})=>{
 const originalStartEditForDraft=startEdit;
 startEdit=function(id){draftSavingDisabled=true;clearDraft();originalStartEditForDraft(id);draftSavingDisabled=false;scheduleDraftSave()};
 const resetForDraft=document.getElementById('reset');
-resetForDraft.addEventListener('click',()=>{const before=state.rows;setTimeout(()=>{if(state.rows!==before)clearDraft()},0)});
+const previousResetForDraft=resetForDraft.onclick;
+resetForDraft.onclick=function(e){
+  const beforeRows=state.rows;
+  previousResetForDraft.call(this,e);
+  // キャンセル時は何も削除しない。リセットが成立した場合のみ一時保存を消去。
+  if(state.rows!==beforeRows){
+    clearDraft();
+    draftClearedAfterSave=true;
+    draftRestoreDone=true;
+  }
+};
 // 保存成功時のみクリア。既存の保存処理が完了して編集状態が解除されたことを確認。
 const settleForDraft=document.getElementById('settle');
 const previousSettleForDraft=settleForDraft.onclick;
