@@ -287,12 +287,10 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
 #scoreBody input:focus,#settlements input:focus{outline:2px solid #367b4b!important;outline-offset:0;box-shadow:0 0 0 3px rgba(54,123,75,.16)!important}
 #scoreBody input,#settlements input{touch-action:manipulation}
 </style><style>
-/* 入力済みは淡い緑、入力途中は淡い黄色。文字色は従来の青・赤を維持。 */
-#scoreBody tr.score-row-complete td{background:#e3f3df!important}
-#scoreBody tr.score-row-partial td{background:#fff3cb!important}
-#scoreBody tr.active-score-row td{background:#ffe8ad!important}
-#scoreBody tr.score-row-complete input,#scoreBody tr.score-row-partial input{background:#fffefa!important}
-
+#draftStatus[data-state="saved"]{color:#235c32;font-weight:750}
+#draftStatus[data-state="saving"]{color:#665b28}
+#draftStatus[data-state="error"]{color:#b42323;font-weight:800}
+#draftStatus[data-state="restored"]{color:#235c32;font-weight:750}
 </style></head>
 <body>
 <div class="wrap">
@@ -337,7 +335,7 @@ function applyValueColor(input){
   const value=Number(raw);
   input.classList.add(value>0?'value-positive':value<0?'value-negative':'value-zero');
 }
-function renderScoresOnly(){const c=calc(),names=state.players.slice(0,state.mode);$('#scoreHead').innerHTML=`<tr><th>成績</th>${names.map(x=>`<th>${esc(x)}</th>`).join('')}<th></th></tr>`;$('#scoreBody').innerHTML='';state.rows.map(r=>({...r,...balance(r.scores)})).forEach((r,ri)=>{const tr=document.createElement('tr');const entered=r.scores.slice(0,state.mode).filter(v=>v!==''&&v!=='-'&&Number.isFinite(Number(v))).length;tr.className=entered>=state.mode-1?'score-row-complete':entered>0?'score-row-partial':'score-row-empty';tr.innerHTML=`<td>#${ri+1}</td>`+names.map((_,i)=>`<td>${r.auto===i?`<div class="auto ${r.values[i]>=0?'positive':'negative'}"><small>自動</small>${fmt(r.values[i])}</div>`:`<input type="number" inputmode="decimal" enterkeyhint="next" data-row="${ri}" data-i="${i}" value="${esc(state.rows[ri].scores[i]||'')}" placeholder="0">`}</td>`).join('')+`<td><button class="btn danger" data-del="${ri}" ${state.rows.length===1?'disabled':''}>削除</button></td>`;$('#scoreBody').appendChild(tr)});const scoreInputs=[...$('#scoreBody').querySelectorAll('input')];if(scoreInputs.length)scoreInputs[scoreInputs.length-1].enterKeyHint='done';scoreInputs.forEach((el,idx)=>{applyValueColor(el);el.oninput=()=>{const rowIndex=+el.dataset.row;state.rows[rowIndex].scores[+el.dataset.i]=el.value;applyValueColor(el);const count=state.rows[rowIndex].scores.slice(0,state.mode).filter(v=>v!==''&&v!=='-'&&Number.isFinite(Number(v))).length;const tr=el.closest('tr');if(tr){tr.classList.toggle('score-row-complete',count>=state.mode-1);tr.classList.toggle('score-row-partial',count>0&&count<state.mode-1);tr.classList.toggle('score-row-empty',count===0)}};el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();state.rows[+el.dataset.row].scores[+el.dataset.i]=el.value;const next=scoreInputs[idx+1];if(next){next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',inline:'nearest'})}else{el.blur()}}};el.onblur=()=>setTimeout(()=>{if(document.activeElement?.matches('#scoreBody input,#settlements input'))return;renderScoresOnly()},120)});$('#scoreBody').querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{state.rows.splice(+el.dataset.del,1);renderScoresOnly()});$('#scoreFoot').innerHTML=`<tr><td><b>点数計</b></td>${c.totals.map(v=>`<td class="${v>=0?'positive':'negative'}"><b>${fmt(v)}</b></td>`).join('')}<td></td></tr>`;
+function renderScoresOnly(){const c=calc(),names=state.players.slice(0,state.mode);$('#scoreHead').innerHTML=`<tr><th>成績</th>${names.map(x=>`<th>${esc(x)}</th>`).join('')}<th></th></tr>`;$('#scoreBody').innerHTML='';state.rows.map(r=>({...r,...balance(r.scores)})).forEach((r,ri)=>{const tr=document.createElement('tr');tr.innerHTML=`<td>#${ri+1}</td>`+names.map((_,i)=>`<td>${r.auto===i?`<div class="auto ${r.values[i]>=0?'positive':'negative'}"><small>自動</small>${fmt(r.values[i])}</div>`:`<input type="number" inputmode="decimal" enterkeyhint="next" data-row="${ri}" data-i="${i}" value="${esc(state.rows[ri].scores[i]||'')}" placeholder="0">`}</td>`).join('')+`<td><button class="btn danger" data-del="${ri}" ${state.rows.length===1?'disabled':''}>削除</button></td>`;$('#scoreBody').appendChild(tr)});const scoreInputs=[...$('#scoreBody').querySelectorAll('input')];if(scoreInputs.length)scoreInputs[scoreInputs.length-1].enterKeyHint='done';scoreInputs.forEach((el,idx)=>{applyValueColor(el);el.oninput=()=>{const rowIndex=+el.dataset.row;state.rows[rowIndex].scores[+el.dataset.i]=el.value;applyValueColor(el)};el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();state.rows[+el.dataset.row].scores[+el.dataset.i]=el.value;const next=scoreInputs[idx+1];if(next){next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',inline:'nearest'})}else{el.blur()}}};el.onblur=()=>setTimeout(()=>{if(document.activeElement?.matches('#scoreBody input,#settlements input'))return;renderScoresOnly()},120)});$('#scoreBody').querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{state.rows.splice(+el.dataset.del,1);renderScoresOnly()});$('#scoreFoot').innerHTML=`<tr><td><b>点数計</b></td>${c.totals.map(v=>`<td class="${v>=0?'positive':'negative'}"><b>${fmt(v)}</b></td>`).join('')}<td></td></tr>`;
  const s=$('#settlements');
  s.className='';
  const subtotal=c.totals.map((score,i)=>score*n(state.rate)+c.chip.values[i]*n(state.chipRate));
@@ -521,6 +519,19 @@ showPlayerDetail=function(name){
 /* 未確定の入力内容を端末に保存。Supabaseの確定済み対局とは分離する。 */
 const DRAFT_PREFIX='mahjong-scorebook-draft-v1:';
 let draftRestoreDone=false,draftSaveTimer=null,draftSavingDisabled=false,draftClearedAfterSave=false;
+let draftStatusTimer=null,draftUserReady=false,draftLoaded=false;
+function showDraftStatus(message,kind='info'){
+ const node=document.getElementById('draftStatus');if(!node)return;
+ node.textContent=message;node.dataset.state=kind;
+}
+function draftTimeLabel(date=new Date()){
+ return date.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+function draftIsDirty(){
+ return state.rows.some(r=>r.scores.slice(0,state.mode).some(v=>v!==''))||
+   state.chips.slice(0,state.mode).some(v=>v!=='')||!!state.editingId;
+}
+
 function draftStorageKey(){
   const userId=window.__draftUserId||'local';
   return DRAFT_PREFIX+activeShareCode+':'+userId;
@@ -532,22 +543,31 @@ function snapshotDraft(){
     editingId:state.editingId||null,savedAt:new Date().toISOString()};
 }
 function saveDraft(){
-  if(draftSavingDisabled||draftClearedAfterSave||!isRoomAdmin||!draftRestoreDone)return;
-  try{localStorage.setItem(draftStorageKey(),JSON.stringify(snapshotDraft()));
-    const node=document.getElementById('draftStatus');if(node)node.textContent='入力途中を自動保存しました';
-  }catch(e){const node=document.getElementById('draftStatus');if(node)node.textContent='一時保存に失敗しました';}
+ if(draftSavingDisabled||draftClearedAfterSave||!isRoomAdmin||!draftRestoreDone||!draftUserReady)return;
+ if(!draftIsDirty())return;
+ const snapshot=snapshotDraft();
+ try{localStorage.setItem(draftStorageKey(),JSON.stringify(snapshot));
+ const check=JSON.parse(localStorage.getItem(draftStorageKey())||'null');
+ if(!check||check.savedAt!==snapshot.savedAt)throw new Error('保存内容を確認できません');
+ showDraftStatus('✓ 一時保存済み '+draftTimeLabel(new Date(snapshot.savedAt)),'saved');
+ }catch(e){showDraftStatus('⚠ 一時保存に失敗しました','error')}
 }
-function scheduleDraftSave(){draftClearedAfterSave=false;if(draftSavingDisabled||!draftRestoreDone||!isRoomAdmin)return;
-  clearTimeout(draftSaveTimer);draftSaveTimer=setTimeout(saveDraft,250);
+function scheduleDraftSave(){
+  draftClearedAfterSave=false;
+  if(draftSavingDisabled||!draftRestoreDone||!isRoomAdmin||!draftUserReady)return;
+  clearTimeout(draftSaveTimer);
+  showDraftStatus('保存中…','saving');
+  draftSaveTimer=setTimeout(saveDraft,250);
 }
-function clearDraft(){clearTimeout(draftSaveTimer);try{localStorage.removeItem(draftStorageKey())}catch(e){}
-  const node=document.getElementById('draftStatus');if(node)node.textContent='';
+function clearDraft(){clearTimeout(draftSaveTimer);try{if(draftUserReady)localStorage.removeItem(draftStorageKey())}catch(e){}
+  showDraftStatus('');
 }
 function restoreDraftOnce(){
   if(draftRestoreDone||!isRoomAdmin)return;
   draftRestoreDone=true;
   let data;try{data=JSON.parse(localStorage.getItem(draftStorageKey())||'null')}catch(e){}
   if(!data||data.version!==1)return;
+    if(draftIsDirty())return;
   // 古い編集対象が削除されていたら復元しない。
   if(data.editingId&&!state.sessions.some(s=>s.id===data.editingId))return;
   if(![3,4].includes(Number(data.mode))||!Array.isArray(data.rows)||!Array.isArray(data.players)||!Array.isArray(data.chips))return;
@@ -559,7 +579,7 @@ function restoreDraftOnce(){
   if(!state.rows.length)state.rows=[newRow(state.mode)];
   state.chips=data.chips.slice(0,state.mode);
   render();
-  const node=document.getElementById('draftStatus');if(node)node.textContent='前回の入力途中データを復元しました';
+  showDraftStatus('↶ 前回の入力を復元（保存 '+draftTimeLabel(new Date(data.savedAt||Date.now()))+'）','restored');
 }
 // DOMイベントのキャプチャ段階で記録。動的に再描画される点数欄にも対応。
 document.addEventListener('input',e=>{if(e.target.closest('#pageInput'))scheduleDraftSave()},true);
@@ -570,10 +590,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft()
 window.addEventListener('pagehide',saveDraft);
 // 初回クラウド読み込み完了後、本人の一時保存を復元する。
 const originalLoadCloudForDraft=loadCloudRoom;
-loadCloudRoom=async function(){await originalLoadCloudForDraft();if(cloudRoom&&isRoomAdmin)restoreDraftOnce()};
-sb.auth.getUser().then(({data})=>{window.__draftUserId=data?.user?.id||'local';if(cloudRoom&&isRoomAdmin)restoreDraftOnce()});
-sb.auth.onAuthStateChange((_event,session)=>{window.__draftUserId=session?.user?.id||'local';if(_event==='SIGNED_OUT')draftRestoreDone=false;});
-setTimeout(()=>{if(cloudRoom&&isRoomAdmin)restoreDraftOnce()},1000);
+loadCloudRoom=async function(){await originalLoadCloudForDraft();if(cloudRoom&&isRoomAdmin){draftLoaded=true;restoreDraftOnce()}};
+sb.auth.getUser().then(({data})=>{
+    window.__draftUserId=data?.user?.id||'local';draftUserReady=true;
+    if(cloudRoom&&isRoomAdmin){draftLoaded=true;restoreDraftOnce()}
+  }).catch(()=>{draftUserReady=false;showDraftStatus('⚠ 認証確認後に一時保存します','error')});
+  sb.auth.onAuthStateChange((_event,session)=>{
+    const newId=session?.user?.id||'local';
+    if(window.__draftUserId!==newId){draftRestoreDone=false;draftLoaded=false}
+    window.__draftUserId=newId;draftUserReady=true;
+    if(_event==='SIGNED_OUT'){draftRestoreDone=false;draftLoaded=false;showDraftStatus('')}
+  });
+  setTimeout(()=>{if(cloudRoom&&isRoomAdmin&&draftUserReady){draftLoaded=true;restoreDraftOnce()}},1000);
 const originalStartEditForDraft=startEdit;
 startEdit=function(id){draftSavingDisabled=true;clearDraft();originalStartEditForDraft(id);draftSavingDisabled=false;scheduleDraftSave()};
 const resetForDraft=document.getElementById('reset');

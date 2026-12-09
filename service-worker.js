@@ -1,4 +1,4 @@
-const CACHE_NAME = "mahjong-scorebook-v39-row-colors-only";
+const CACHE_NAME = "mahjong-scorebook-v40-draft-status";
 
 const APP_SHELL = [
   "./",
