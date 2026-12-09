@@ -1,4 +1,4 @@
-const CACHE_NAME = "mahjong-scorebook-v43-preserve-scores-chips";
+const CACHE_NAME = "mahjong-scorebook-v44-reset-scores-chips";
 
 const APP_SHELL = [
   "./",
