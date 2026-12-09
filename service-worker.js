@@ -1,4 +1,4 @@
-const CACHE_NAME = "mahjong-scorebook-v41-reset-draft-fix";
+const CACHE_NAME = "mahjong-scorebook-v43-preserve-scores-chips";
 
 const APP_SHELL = [
   "./",
