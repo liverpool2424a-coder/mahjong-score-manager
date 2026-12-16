@@ -331,14 +331,18 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
 body.keypad-visible{padding-bottom:calc(345px + env(safe-area-inset-bottom))!important}
 #scoreBody input.keypad-active,#settlements input.keypad-active{outline:3px solid #4b8c5b!important;outline-offset:0}
 @media(min-width:700px){#mahjongKeypad{max-width:420px;left:50%;right:auto;transform:translateX(-50%);border-radius:16px 16px 0 0;width:100%}}
+</style><style>
+.game-info-fields .game-info-mode{grid-column:1/-1}
+.game-info-mode select{width:100%;min-height:40px;background:#fffef7;color:#111811;border:1px solid #d5ded1;border-radius:8px;padding:8px}
+@media(max-width:600px){.header{justify-content:flex-start!important}.game-info-preview{max-width:75%;font-size:10px}}
 </style></head>
 <body>
 <div class="wrap">
-  <header class="header"><div><div class="eyebrow">MAHJONG SCOREBOOK</div><h1>麻雀成績管理</h1><button id="installApp" class="btn install-btn">ホーム画面に追加</button></div><div><label>対局形式</label><select id="mode"><option value="4">4人麻雀</option><option value="3">3人麻雀</option></select></div></header>
+  <header class="header"><div><div class="eyebrow">MAHJONG SCOREBOOK</div><h1>麻雀成績管理</h1><button id="installApp" class="btn install-btn">ホーム画面に追加</button></div></header>
   <main id="pageInput" class="app-page active" data-page="input"><section class="card green game-info-card" id="gameInfoCard">
 <details id="gameInfoDetails" open>
 <summary class="game-info-summary"><span>対局情報</span><span class="game-info-preview" id="gameInfoPreview"></span><span class="game-info-arrow" aria-hidden="true"></span></summary>
-<div class="game-info-fields"><div><label>レート（1,000点あたり・円）</label><input id="rate" type="number" min="0" value="50"></div><div><label>チップレート（1枚あたり・円）</label><input id="chipRate" type="number" min="0" value="100"></div><div><label>ゲーム代合計（円）</label><input id="gameFee" type="number" min="0" step="1" value="0"><div id="feeNote" class="footnote"></div></div><div><label>対局日</label><input id="playedDate" type="date"><div class="footnote">通常は今日の日付です。過去データの登録時だけ変更してください。</div></div></div>
+<div class="game-info-fields"><div class="game-info-mode"><label for="mode">対局形式</label><select id="mode"><option value="4">4人麻雀</option><option value="3">3人麻雀</option></select></div><div><label>レート（1,000点あたり・円）</label><input id="rate" type="number" min="0" value="50"></div><div><label>チップレート（1枚あたり・円）</label><input id="chipRate" type="number" min="0" value="100"></div><div><label>ゲーム代合計（円）</label><input id="gameFee" type="number" min="0" step="1" value="0"><div id="feeNote" class="footnote"></div></div><div><label>対局日</label><input id="playedDate" type="date"><div class="footnote">通常は今日の日付です。過去データの登録時だけ変更してください。</div></div></div>
 </details></section>
   <section class="card" id="currentMatch"><h2 class="title">今回の対局</h2><div id="editNote" class="edit-note"></div><div id="draftStatus" class="draft-status" aria-live="polite"></div><div class="table-wrap"><table><thead id="scoreHead"></thead><tbody id="scoreBody"></tbody><tfoot id="scoreFoot"></tfoot></table></div><details id="playerSelectDetails" class="player-select-details"><summary>参加者を変更</summary><div id="players" class="grid g4"></div></details><button id="addRow" class="btn full" style="margin-top:12px">＋ 成績行を追加</button><h3>点数・チップ・収支集計</h3><div id="settlements" class="grid g4"></div><div id="error" class="error"></div><div class="actions match-actions"><button id="settle" class="btn primary">今回の対局を確定</button><button id="reset" class="btn danger">今回をリセット</button></div></section>
   </main><main id="pageHistory" class="app-page" data-page="history"><section class="card"><h2 class="title">確定済み対局</h2><div id="history" class="history"></div></section><section class="cloud-panel bottom-settings"><h2 class="title settings-title">共有・編集者設定</h2><div class="room-title"><span id="cloudRoomName">共有ルームを読み込み中</span> <span id="cloudRole" class="badge">接続中</span></div><div class="muted">共有コード：<span id="cloudShareCode" class="share-code">A856F3E7</span></div><div class="cloud-row" style="margin-top:10px"><div><label>編集者メールアドレス</label><input id="adminEmail" type="email" inputmode="email" autocomplete="email" placeholder="編集者メール"></div><button id="sendMagicLink" class="btn">編集者ログインリンクを送信</button><button id="logoutAdmin" class="btn" style="display:none">ログアウト</button><button id="copyShareUrl" class="btn">共有URLをコピー</button><button id="refreshCloud" class="btn">更新</button></div><div id="cloudStatus" class="cloud-status">Supabaseへ接続しています…</div></section></main>
@@ -673,10 +677,10 @@ settleForDraft.onclick=async function(e){
  function updatePreview(){
    const rate=document.getElementById('rate').value||'0';
    const chip=document.getElementById('chipRate').value||'0';
-   preview.textContent=`レート ${rate} / チップ ${chip}`;
+   preview.textContent=`${document.getElementById('mode').value}人麻雀 / レート ${rate} / チップ ${chip}`;
  }
  details.addEventListener('toggle',()=>{try{localStorage.setItem(key,details.open?'open':'closed')}catch(e){}updatePreview()});
- ['rate','chipRate','gameFee','playedDate'].forEach(id=>document.getElementById(id).addEventListener('input',updatePreview));
+ ['rate','chipRate','gameFee','playedDate'].forEach(id=>document.getElementById(id).addEventListener('input',updatePreview));document.getElementById('mode').addEventListener('change',updatePreview);
  updatePreview();
 })();
 </script><script>
