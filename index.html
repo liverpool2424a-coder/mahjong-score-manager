@@ -307,6 +307,30 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
 .history-participants-caption{display:block;font-size:11px;font-weight:700;color:#303830}
 .history-participants-names{display:block;font-size:13px;font-weight:800;overflow-wrap:anywhere}
 @media(max-width:480px){.history-participants-preview{padding:6px 7px}.history-participants-names{font-size:12px}}
+</style><style>
+/* スマホのコンパクトなヘッダー */
+@media(max-width:600px){
+ .header{padding:8px 2px 10px!important;gap:8px!important;align-items:center!important}
+ .header .eyebrow{display:none!important}
+ .header h1{font-size:21px!important;line-height:1.25!important;margin:0!important;letter-spacing:0!important}
+ .header #installApp{font-size:11px!important;padding:5px 8px!important;margin-top:6px!important}
+ .header label{font-size:11px!important}
+ .header select{font-size:12px!important;min-height:36px!important;padding:5px!important}
+}
+/* 数字・マイナス・削除・次へを大きなボタンで操作 */
+#mahjongKeypad{position:fixed;z-index:2500;left:0;right:0;bottom:calc(0px + env(safe-area-inset-bottom));background:#f4f7f0;border-top:2px solid #a4bba0;box-shadow:0 -8px 24px rgba(0,0,0,.18);padding:9px max(12px,env(safe-area-inset-left)) 12px max(12px,env(safe-area-inset-right));display:none;max-height:65dvh;overflow:auto}
+#mahjongKeypad.open{display:block}
+#mahjongKeypad .keypad-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px;font-size:13px;font-weight:800;color:#172717}
+#mahjongKeypad .keypad-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#mahjongKeypad button{min-height:49px;border:1px solid #b7c9b0;border-radius:10px;background:#fffef7;color:#142114;font-size:21px;font-weight:800;touch-action:manipulation}
+#mahjongKeypad button[data-key="minus"]{color:#b42323}
+#mahjongKeypad button[data-key="back"]{font-size:17px}
+#mahjongKeypad button[data-key="next"]{background:#466849;color:#fff;border-color:#466849;font-size:15px}
+#mahjongKeypad button[data-key="done"]{background:#e0e9dc;color:#204923;font-size:15px}
+#mahjongKeypad button:active{filter:brightness(.9)}
+body.keypad-visible{padding-bottom:calc(345px + env(safe-area-inset-bottom))!important}
+#scoreBody input.keypad-active,#settlements input.keypad-active{outline:3px solid #4b8c5b!important;outline-offset:0}
+@media(min-width:700px){#mahjongKeypad{max-width:420px;left:50%;right:auto;transform:translateX(-50%);border-radius:16px 16px 0 0;width:100%}}
 </style></head>
 <body>
 <div class="wrap">
@@ -675,5 +699,89 @@ settleForDraft.onclick=async function(e){
  }
  const observer=new MutationObserver(enhanceHistory);
  observer.observe(historyRoot,{childList:true,subtree:false});enhanceHistory();
+})();
+</script><section id="mahjongKeypad" aria-label="点数入力用キーパッド"><div class="keypad-heading"><span id="keypadTarget">点数入力</span><button type="button" data-key="done" style="min-height:34px;font-size:12px;padding:3px 12px">閉じる</button></div><div class="keypad-grid"><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="back">⌫</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="minus">−</button><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="clear">C</button><button type="button" data-key="0">0</button><button type="button" data-key="00">00</button><button type="button" data-key="next">次へ</button><button type="button" data-key="done">完了</button></div></section><script>
+(function(){
+ const panel=document.getElementById('mahjongKeypad');
+ const heading=document.getElementById('keypadTarget');
+ let active=null;
+ const touchMode=()=>window.matchMedia('(pointer: coarse)').matches||window.innerWidth<=600;
+ const inputSelector='#scoreBody input[data-row],#settlements input[data-chip]';
+ function isInput(node){return node?.matches?.(inputSelector)}
+ function allInputs(){return [...document.querySelectorAll(inputSelector)].filter(el=>!el.disabled)}
+ function updateHeading(){
+  if(!active)return;
+  if(active.matches('[data-row]')){
+   const row=Number(active.dataset.row)+1,player=Number(active.dataset.i)+1;
+   heading.textContent=`${row}回戦・${player}人目の点数`;
+  }else heading.textContent=`チップ・${Number(active.dataset.chip)+1}人目`;
+ }
+ function openFor(el){
+  if(!el||!el.isConnected)return;
+  if(active&&active!==el)active.classList.remove('keypad-active');
+  active=el;el.classList.add('keypad-active');el.readOnly=true;
+  panel.classList.add('open');document.body.classList.add('keypad-visible');
+  updateHeading();
+  el.focus({preventScroll:true});
+  el.scrollIntoView({block:'center',behavior:'instant'});
+ }
+ function close(){
+  const old=active;active=null;
+  panel.classList.remove('open');document.body.classList.remove('keypad-visible');
+  if(old){old.classList.remove('keypad-active');old.blur()}
+ }
+ function editValue(key){
+  if(!active||!active.isConnected){close();return}
+  const raw=active.value;
+  let next=raw;
+  if(key==='clear')next='';
+  else if(key==='back')next=raw.slice(0,-1);
+  else if(key==='minus')next=raw.startsWith('-')?raw.slice(1):'-'+raw;
+  else if(/^\d+$/.test(key))next=raw+key;
+  if(next!==raw){
+   active.value=next;
+   active.dispatchEvent(new Event('input',{bubbles:true}));
+   if(typeof scheduleDraftSave==='function')scheduleDraftSave();
+  }
+ }
+ function advance(){
+  if(!active){close();return}
+  const previous=active;
+  const inputs=allInputs();const idx=inputs.indexOf(previous);
+  const next=idx>=0?inputs[idx+1]:null;
+  // Blurring can rerender rows; find the next cell by its stable coordinates after a delay.
+  const nextRow=next?.dataset.row,nextI=next?.dataset.i,nextChip=next?.dataset.chip;
+  previous.classList.remove('keypad-active');
+  active=null;
+  previous.blur();
+  setTimeout(()=>{
+   const selector=nextRow!==undefined?`#scoreBody input[data-row="${nextRow}"][data-i="${nextI}"]`:nextChip!==undefined?`#settlements input[data-chip="${nextChip}"]`:null;
+   const target=selector?document.querySelector(selector):null;
+   if(target)openFor(target);else close();
+  },140);
+ }
+ // Capture pointerdown before the browser opens its native keyboard.
+ document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest?.(inputSelector);
+  if(!el||!touchMode())return;
+  e.preventDefault();openFor(el);
+ },true);
+ // Keyboard navigation remains available for desktop and accessibility.
+ document.addEventListener('focusin',e=>{
+  if(!isInput(e.target)||!touchMode()||active===e.target)return;
+  openFor(e.target);
+ });
+ panel.addEventListener('pointerdown',e=>e.preventDefault());
+ panel.addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-key]');if(!btn)return;
+  const key=btn.dataset.key;
+  if(key==='done')close();else if(key==='next')advance();else editValue(key);
+ });
+ document.addEventListener('pointerdown',e=>{
+  if(!panel.classList.contains('open'))return;
+  if(e.target.closest('#mahjongKeypad')||e.target.closest(inputSelector))return;
+  close();
+ });
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('open'))close()});
 })();
 </script></body></html>
