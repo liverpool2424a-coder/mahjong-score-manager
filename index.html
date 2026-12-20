@@ -368,7 +368,7 @@ body.keypad-visible{padding-bottom:calc(345px + env(safe-area-inset-bottom))!imp
  #settlements{flex:0 0 auto;min-height:0}
  #settlements .settlement-table-wrap{margin:2px 0 0!important}
  #settlements .settlement-table thead{display:none}
- #settlements .settlement-table tbody tr:nth-child(1),#settlements .settlement-table tbody tr:nth-child(3){display:none}
+ #settlements .settlement-table tbody tr:nth-child(3){display:none}
  #settlements .settlement-table th,#settlements .settlement-table td{padding:4px 1px!important;border-width:2px!important}
  #settlements .settlement-table .row-label{width:47px!important;font-size:11px!important}
  #settlements .settlement-table input{min-height:29px!important;font-size:12px!important}
@@ -389,6 +389,25 @@ body.keypad-visible{padding-bottom:calc(345px + env(safe-area-inset-bottom))!imp
  #scoreHead th{height:38px}#scoreBody td{height:39px}#scoreBody input{min-height:30px}
  #currentMatch>.table-wrap{min-height:60px}
 }
+</style><style id="v53-chip-modal-style">
+#chipEditModal{display:none;position:fixed;inset:0;z-index:4000;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.60)}
+#chipEditModal.open{display:flex}
+#chipEditModal .chip-dialog{width:min(540px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;background:#e9ede3;color:#172317;border:1px solid #c9d6c5;border-radius:18px;padding:15px;box-shadow:0 20px 60px #0005}
+#chipEditModal .chip-dialog-title{font-size:20px;font-weight:850;margin:0 0 12px}
+#chipEditModal .chip-grid{display:grid;grid-template-columns:64px repeat(var(--chip-count,4),minmax(0,1fr));gap:3px}
+#chipEditModal .chip-cell{background:#fffef7;min-width:0;padding:9px 3px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;font-size:12px}
+#chipEditModal .chip-name{font-size:11px;font-weight:750;overflow-wrap:anywhere;line-height:1.25;min-height:28px}
+#chipEditModal .chip-cell b{font-size:12px}
+#chipEditModal .chip-current{color:#263f91;font-weight:800;font-size:17px}
+#chipEditModal .chip-cell input{width:100%;min-width:0;min-height:44px;text-align:center;padding:5px 1px;border-radius:5px;font-size:18px;color:#142114;background:#fff}
+#chipEditModal .chip-cell input:focus{outline:2px solid #506449}
+#chipEditModal .chip-actions{display:flex;gap:10px;margin-top:14px}
+#chipEditModal .chip-actions button{flex:1;min-height:47px;border-radius:10px;border:1px solid #bac9b5;background:#f8faf5;color:#203720;font-weight:800}
+#chipEditModal #chipConfirm{background:#506449;color:#fff;border-color:#506449}
+#chipEditModal .chip-hint{font-size:11px;color:#394539;margin:8px 0 0}
+#settlements .chip-edit-button{display:block;width:100%;min-height:29px;border:1px solid #b9cbb5;border-radius:6px;background:#f4f8f0;color:#263f91;font-size:13px;font-weight:800;padding:3px 1px;cursor:pointer}
+#settlements .chip-edit-label{cursor:pointer}
+@media(max-width:380px){#chipEditModal .chip-grid{grid-template-columns:47px repeat(var(--chip-count,4),minmax(0,1fr))}#chipEditModal .chip-cell{padding:7px 1px}#chipEditModal .chip-cell input{font-size:15px}}
 </style></head>
 <body>
 <div class="wrap">
@@ -856,5 +875,74 @@ settleForDraft.onclick=async function(e){
  let lastTop=0;
  scroll.addEventListener('scroll',()=>{lastTop=scroll.scrollTop},{passive:true});
  new MutationObserver(()=>{if(scroll.scrollTop===0&&lastTop>0)scroll.scrollTop=Math.min(lastTop,scroll.scrollHeight-scroll.clientHeight)}).observe(body,{childList:true});
+})();
+</script><div id="chipEditModal" role="dialog" aria-modal="true" aria-labelledby="chipDialogTitle">
+<div class="chip-dialog"><h2 class="chip-dialog-title" id="chipDialogTitle">チップ</h2>
+<div id="chipEditGrid" class="chip-grid"></div><p class="chip-hint">変更後の値を入力してください。最後の1人は自動計算します。</p>
+<div class="chip-actions"><button type="button" id="chipCancel">キャンセル</button><button type="button" id="chipConfirm">確定</button></div></div></div><script id="v53-chip-editor">
+(function(){
+ const modal=document.getElementById('chipEditModal'),grid=document.getElementById('chipEditGrid');
+ const cancel=document.getElementById('chipCancel'),confirmBtn=document.getElementById('chipConfirm');
+ let draft=null;
+ const cell=(content,extra='')=>`<div class="chip-cell ${extra}">${content}</div>`;
+ function paint(){
+  const count=Number(state.mode),values=draft.map(v=>String(v??''));
+  const filled=values.filter(v=>v!=='' && v!=='-').length;
+  const missing=values.map((v,i)=>v===''?i:-1).filter(i=>i>=0);
+  const auto=missing.length===1?missing[0]:-1;
+  const autoValue=auto>=0?-values.reduce((sum,v,i)=>i===auto?sum:sum+(Number(v)||0),0):null;
+  grid.style.setProperty('--chip-count',count);
+  grid.innerHTML=cell('参加者')+state.players.slice(0,count).map(name=>cell(`<span class="chip-name">${esc(name)}</span>`)).join('')+
+    cell('<b>現在</b>')+state.chips.slice(0,count).map((v,i)=>cell(`<span class="chip-current">${fmt(calc().chip.values[i])}</span>`)).join('')+
+    cell('<b>変更後</b>')+values.map((v,i)=>cell(auto===i?`<span class="chip-current">${fmt(autoValue)}</span><small>自動</small>`:`<input aria-label="${esc(state.players[i])}の変更後チップ" data-chip-edit="${i}" type="text" inputmode="decimal" value="${esc(v)}" placeholder="0">`)).join('');
+ }
+ function open(){
+  if(document.body.classList.contains('viewer'))return;
+  const keypad=document.getElementById('mahjongKeypad');
+  if(keypad?.classList.contains('open')){keypad.querySelector('[data-key="done"]')?.click()}
+  draft=state.chips.slice(0,state.mode).map(v=>String(v??''));
+  modal.classList.add('open');paint();
+ }
+ function close(){modal.classList.remove('open');draft=null;document.activeElement?.blur?.()}
+ cancel.addEventListener('click',close);
+ modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))close()});
+ grid.addEventListener('input',e=>{
+  const input=e.target.closest('[data-chip-edit]');if(!input)return;
+  const i=Number(input.dataset.chipEdit);let value=input.value.replace(/[^0-9-]/g,'');
+  value=(value.startsWith('-')?'-':'')+value.replace(/-/g,'');
+  if(value!==input.value)input.value=value;
+  draft[i]=value;
+  // Update only the calculated auto cell, not the input DOM or keyboard focus.
+  const missing=draft.map((v,j)=>v===''?j:-1).filter(j=>j>=0);
+  const auto=missing.length===1?missing[0]:-1;
+  const target=grid.querySelectorAll('.chip-cell')[2*(Number(state.mode)+1)-1];
+  // Keep all input elements intact during typing; recalculate on blur/confirmation.
+ });
+ confirmBtn.addEventListener('click',()=>{
+  if(!draft)return;
+  const count=Number(state.mode),values=draft.map(v=>String(v??''));
+  if(values.some(v=>v==='-')){alert('マイナス記号だけの入力があります。数字を入力してください。');return}
+  const missing=values.filter(v=>v==='').length;
+  if(missing>1){alert('チップは最後の1人を除いて入力してください。');return}
+  if(missing===0 && values.reduce((sum,v)=>sum+Number(v),0)!==0){alert('チップの合計は0枚にしてください。');return}
+  state.chips=values;
+  if(typeof scheduleDraftSave==='function')scheduleDraftSave();
+  close();renderScoresOnly();
+ });
+ // Wrap the existing render function, retaining all calculations and save behavior.
+ const original=renderScoresOnly;
+ renderScoresOnly=function(){original();
+  const row=document.querySelector('#settlements .settlement-table tbody tr:nth-child(2)');
+  if(!row)return;
+  row.classList.add('chip-edit-row');
+  row.querySelector('.row-label')?.classList.add('chip-edit-label');
+  row.querySelectorAll('td:not(.row-label)').forEach((td,i)=>{
+   const value=calc().chip.values[i];
+   td.innerHTML=`<button type="button" class="chip-edit-button" aria-label="チップを変更">${fmt(value)}</button><span class="unit">枚</span>`;
+  });
+  row.onclick=open;
+ };
+ renderScoresOnly();
 })();
 </script></body></html>
