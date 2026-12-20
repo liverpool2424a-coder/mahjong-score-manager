@@ -1,4 +1,4 @@
-const CACHE_NAME = "mahjong-scorebook-v51-one-screen-fixed-headers";
+const CACHE_NAME = "mahjong-scorebook-v52-keypad-overlay-minus-first";
 
 const APP_SHELL = [
   "./",
