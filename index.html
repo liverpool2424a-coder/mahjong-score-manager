@@ -408,7 +408,7 @@ body.keypad-visible{padding-bottom:calc(345px + env(safe-area-inset-bottom))!imp
 #settlements .chip-edit-button{display:block;width:100%;min-height:29px;border:1px solid #b9cbb5;border-radius:6px;background:#f4f8f0;color:#263f91;font-size:13px;font-weight:800;padding:3px 1px;cursor:pointer}
 #settlements .chip-edit-label{cursor:pointer}
 @media(max-width:380px){#chipEditModal .chip-grid{grid-template-columns:47px repeat(var(--chip-count,4),minmax(0,1fr))}#chipEditModal .chip-cell{padding:7px 1px}#chipEditModal .chip-cell input{font-size:15px}}
-</style></head>
+</style><style id="v54-chip-colors">#settlements .chip-edit-button.negative,#chipEditModal .chip-current.negative{color:#c93434!important}#settlements .chip-edit-button.positive,#chipEditModal .chip-current.positive{color:#263f91!important}</style></head>
 <body>
 <div class="wrap">
   <header class="header"><div><div class="eyebrow">MAHJONG SCOREBOOK</div><h1>麻雀成績管理</h1><button id="installApp" class="btn install-btn">ホーム画面に追加</button></div></header>
@@ -456,7 +456,7 @@ function renderScoresOnly(){const c=calc(),names=state.players.slice(0,state.mod
  const s=$('#settlements');
  s.className='';
  const subtotal=c.totals.map((score,i)=>score*n(state.rate)+c.chip.values[i]*n(state.chipRate));
- s.innerHTML=`<div class="settlement-table-wrap"><table class="settlement-table"><thead><tr><th class="row-label">集計</th>${names.map(name=>`<th>${esc(name)}</th>`).join('')}</tr></thead><tbody><tr><td class="row-label">点数合計</td>${c.totals.map(v=>`<td><span class="score-value ${v>=0?'positive':'negative'}">${fmt(v)}</span></td>`).join('')}</tr><tr><td class="row-label">チップ合計</td>${names.map((_,i)=>`<td>${c.chip.auto===i?`<span class="score-value ${c.chip.values[i]>=0?'positive':'negative'}">${fmt(c.chip.values[i])}</span>`:`<input type="text" inputmode="decimal" enterkeyhint="next" data-chip="${i}" value="${esc(state.chips[i]||'')}" placeholder="0">`}<span class="unit">枚</span></td>`).join('')}</tr><tr><td class="row-label">収支（小計）</td>${subtotal.map(v=>`<td><span class="money-value ${v>=0?'positive':'negative'}">${v}</span><span class="unit">P</span></td>`).join('')}</tr><tr class="final-row"><td class="row-label">収支</td>${c.payments.map((v,i)=>`<td><span class="money-value ${v>=0?'positive':'negative'}">${v}</span><span class="unit">P</span><span class="unit">ゲーム代 ${c.fees[i]}円</span></td>`).join('')}</tr></tbody></table></div>`;
+ s.innerHTML=`<div class="settlement-table-wrap"><table class="settlement-table"><thead><tr><th class="row-label">集計</th>${names.map(name=>`<th>${esc(name)}</th>`).join('')}</tr></thead><tbody><tr><td class="row-label">計</td>${c.totals.map(v=>`<td><span class="score-value ${v>=0?'positive':'negative'}">${fmt(v)}</span></td>`).join('')}</tr><tr><td class="row-label">チップ</td>${names.map((_,i)=>`<td>${c.chip.auto===i?`<span class="score-value ${c.chip.values[i]>=0?'positive':'negative'}">${fmt(c.chip.values[i])}</span>`:`<input type="text" inputmode="decimal" enterkeyhint="next" data-chip="${i}" value="${esc(state.chips[i]||'')}" placeholder="0">`}<span class="unit">枚</span></td>`).join('')}</tr><tr><td class="row-label">収支（小計）</td>${subtotal.map(v=>`<td><span class="money-value ${v>=0?'positive':'negative'}">${v}</span><span class="unit">P</span></td>`).join('')}</tr><tr class="final-row"><td class="row-label">収支</td>${c.payments.map((v,i)=>`<td><span class="money-value ${v>=0?'positive':'negative'}">${v}</span><span class="unit">P</span><span class="unit">ゲーム代 ${c.fees[i]}円</span></td>`).join('')}</tr></tbody></table></div>`;
  const chipInputs=[...s.querySelectorAll('input[data-chip]')];if(chipInputs.length)chipInputs[chipInputs.length-1].enterKeyHint='done';
  chipInputs.forEach((inp,index)=>{applyValueColor(inp);inp.oninput=()=>{state.chips[Number(inp.dataset.chip)]=inp.value;applyValueColor(inp)};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();state.chips[Number(inp.dataset.chip)]=inp.value;const next=chipInputs[index+1];if(next){next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',inline:'nearest'})}else{inp.blur()}}};inp.onblur=()=>setTimeout(()=>{if(document.activeElement?.matches('#scoreBody input,#settlements input'))return;renderScoresOnly()},120)});
 }
@@ -893,8 +893,8 @@ settleForDraft.onclick=async function(e){
   const autoValue=auto>=0?-values.reduce((sum,v,i)=>i===auto?sum:sum+(Number(v)||0),0):null;
   grid.style.setProperty('--chip-count',count);
   grid.innerHTML=cell('参加者')+state.players.slice(0,count).map(name=>cell(`<span class="chip-name">${esc(name)}</span>`)).join('')+
-    cell('<b>現在</b>')+state.chips.slice(0,count).map((v,i)=>cell(`<span class="chip-current">${fmt(calc().chip.values[i])}</span>`)).join('')+
-    cell('<b>変更後</b>')+values.map((v,i)=>cell(auto===i?`<span class="chip-current">${fmt(autoValue)}</span><small>自動</small>`:`<input aria-label="${esc(state.players[i])}の変更後チップ" data-chip-edit="${i}" type="text" inputmode="decimal" value="${esc(v)}" placeholder="0">`)).join('');
+    cell('<b>現在</b>')+state.chips.slice(0,count).map((v,i)=>cell(`<span class="chip-current ${calc().chip.values[i]<0?'negative':calc().chip.values[i]>0?'positive':''}">${fmt(calc().chip.values[i])}</span>`)).join('')+
+    cell('<b>変更後</b>')+values.map((v,i)=>cell(auto===i?`<span class="chip-current ${autoValue<0?'negative':autoValue>0?'positive':''}">${fmt(autoValue)}</span><small>自動</small>`:`<input aria-label="${esc(state.players[i])}の変更後チップ" data-chip-edit="${i}" type="text" inputmode="decimal" value="${esc(v)}" placeholder="0">`)).join('');
  }
  function open(){
   if(document.body.classList.contains('viewer'))return;
@@ -939,7 +939,7 @@ settleForDraft.onclick=async function(e){
   row.querySelector('.row-label')?.classList.add('chip-edit-label');
   row.querySelectorAll('td:not(.row-label)').forEach((td,i)=>{
    const value=calc().chip.values[i];
-   td.innerHTML=`<button type="button" class="chip-edit-button" aria-label="チップを変更">${fmt(value)}</button><span class="unit">枚</span>`;
+   td.innerHTML=`<button type="button" class="chip-edit-button ${value<0?'negative':value>0?'positive':''}" aria-label="チップを変更">${fmt(value)}</button><span class="unit">枚</span>`;
   });
   row.onclick=open;
  };

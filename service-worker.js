@@ -1,4 +1,4 @@
-const CACHE_NAME = "mahjong-scorebook-v53-chip-dialog-score-total";
+const CACHE_NAME = "mahjong-scorebook-v54-chip-labels-colors";
 
 const APP_SHELL = [
   "./",
