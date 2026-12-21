@@ -408,7 +408,18 @@ body.keypad-visible{padding-bottom:calc(345px + env(safe-area-inset-bottom))!imp
 #settlements .chip-edit-button{display:block;width:100%;min-height:29px;border:1px solid #b9cbb5;border-radius:6px;background:#f4f8f0;color:#263f91;font-size:13px;font-weight:800;padding:3px 1px;cursor:pointer}
 #settlements .chip-edit-label{cursor:pointer}
 @media(max-width:380px){#chipEditModal .chip-grid{grid-template-columns:47px repeat(var(--chip-count,4),minmax(0,1fr))}#chipEditModal .chip-cell{padding:7px 1px}#chipEditModal .chip-cell input{font-size:15px}}
-</style><style id="v54-chip-colors">#settlements .chip-edit-button.negative,#chipEditModal .chip-current.negative{color:#c93434!important}#settlements .chip-edit-button.positive,#chipEditModal .chip-current.positive{color:#263f91!important}</style></head>
+</style><style id="v54-chip-colors">#settlements .chip-edit-button.negative,#chipEditModal .chip-current.negative{color:#c93434!important}#settlements .chip-edit-button.positive,#chipEditModal .chip-current.positive{color:#263f91!important}</style><style id="v55-input-feedback-style">
+#mahjongKeypad .keypad-value-preview{display:flex;align-items:center;justify-content:center;min-height:52px;padding:4px 12px;margin:0 0 8px;background:#fffef7;border:1px solid #c9d8c3;border-radius:11px;color:#1c291c;font-size:32px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#mahjongKeypad .keypad-value-preview.negative{color:#c93434!important}
+#mahjongKeypad .keypad-value-preview.positive{color:#263f91!important}
+#scoreHead th.v55-active-player{background:#bdd8bc!important;color:#123f20!important;box-shadow:inset 0 -3px 0 #367b4b}
+#scoreBody td.v55-active-player{background:#e6f3e2!important}
+#scoreBody tr.active-score-row td.v55-active-player{background:#d5edc9!important}
+#scoreBody td.v55-active-player input{border-color:#3c8152!important}
+#scoreBody .v55-complete-mark{display:block;font-size:13px;font-weight:900;color:#227440;line-height:1.1}
+#scoreBody .v55-round-number{display:block;line-height:1.15}
+#scoreBody td.v55-round-cell{vertical-align:middle}
+</style></head>
 <body>
 <div class="wrap">
   <header class="header"><div><div class="eyebrow">MAHJONG SCOREBOOK</div><h1>麻雀成績管理</h1><button id="installApp" class="btn install-btn">ホーム画面に追加</button></div></header>
@@ -944,5 +955,58 @@ settleForDraft.onclick=async function(e){
   row.onclick=open;
  };
  renderScoresOnly();
+})();
+</script><script id="v55-input-feedback">
+(function(){
+ const panel=document.getElementById('mahjongKeypad');
+ const target=document.getElementById('keypadTarget');
+ const scoreBody=document.getElementById('scoreBody');
+ const scoreHead=document.getElementById('scoreHead');
+ if(!panel||!target||!scoreBody||!scoreHead)return;
+ const preview=document.createElement('div');
+ preview.className='keypad-value-preview';
+ preview.id='v55KeypadValue';
+ preview.setAttribute('aria-live','off');
+ panel.querySelector('.keypad-heading').insertAdjacentElement('afterend',preview);
+ let activeColumn=-1;
+ function activeInput(){return document.querySelector('#scoreBody input.keypad-active,#settlements input.keypad-active')}
+ function updatePreview(){
+  const el=activeInput();
+  const raw=el?.value??'';
+  preview.textContent=raw===''?'0':raw;
+  preview.classList.toggle('negative',raw.startsWith('-'));
+  preview.classList.toggle('positive',Number(raw)>0);
+ }
+ function updateColumn(){
+  const el=activeInput()||document.activeElement;
+  activeColumn=el?.matches?.('#scoreBody input[data-i]')?Number(el.dataset.i):-1;
+  scoreHead.querySelectorAll('th').forEach((th,i)=>th.classList.toggle('v55-active-player',activeColumn>=0&&i===activeColumn+1));
+  scoreBody.querySelectorAll('tr').forEach(tr=>tr.querySelectorAll('td').forEach((td,i)=>td.classList.toggle('v55-active-player',activeColumn>=0&&i===activeColumn+1)));
+ }
+ function updateCompletion(){
+  const count=Number(state.mode);
+  [...scoreBody.rows].forEach((tr,ri)=>{
+   const row=state.rows[ri];if(!row)return;
+   const entered=row.scores.slice(0,count).filter(v=>v!==''&&v!=='-').length;
+   const done=entered===count-1;
+   const first=tr.cells[0];if(!first)return;
+   first.classList.add('v55-round-cell');
+   first.innerHTML=`${done?'<span class="v55-complete-mark" aria-label="入力完了">✓</span>':''}<span class="v55-round-number">${ri+1}</span>`;
+  });
+ }
+ function refresh(){updateCompletion();updateColumn();updatePreview()}
+ // Preserve existing rendering, calculation, and autosave. Decorate only the displayed cells.
+ const previous=renderScoresOnly;
+ renderScoresOnly=function(){previous();refresh()};
+ document.addEventListener('input',e=>{if(e.target.matches('#scoreBody input[data-row]')){updateCompletion();updateColumn();updatePreview()}},true);
+ document.addEventListener('focusin',e=>{if(e.target.matches('#scoreBody input[data-row]')){updateColumn();updatePreview()}},true);
+ document.addEventListener('focusout',e=>{if(e.target.matches('#scoreBody input[data-row]'))setTimeout(updateColumn,160)},true);
+ const observer=new MutationObserver(()=>{
+  if(panel.classList.contains('open')){updateColumn();updatePreview()}
+  else{activeColumn=-1;updateColumn()}
+ });
+ observer.observe(panel,{attributes:true,attributeFilter:['class']});
+ // When the keypad changes focus/value, the existing input event updates the preview.
+ refresh();
 })();
 </script></body></html>
