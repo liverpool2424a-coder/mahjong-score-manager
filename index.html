@@ -419,6 +419,12 @@ body.keypad-visible{padding-bottom:calc(345px + env(safe-area-inset-bottom))!imp
 #scoreBody .v55-complete-mark{display:block;font-size:13px;font-weight:900;color:#227440;line-height:1.1}
 #scoreBody .v55-round-number{display:block;line-height:1.15}
 #scoreBody td.v55-round-cell{vertical-align:middle}
+</style><style id="v56-chip-keyboard-safe">
+/* Align dialog near the top; keep buttons visible when the OS keyboard reduces the viewport. */
+#chipEditModal.open{align-items:flex-start!important;padding-top:calc(env(safe-area-inset-top) + 10px)!important;padding-bottom:8px!important;overflow:hidden}
+#chipEditModal .chip-dialog{max-height:calc(100dvh - env(safe-area-inset-top) - 20px)!important;overscroll-behavior:contain;scroll-padding-bottom:12px}
+#chipEditModal .chip-actions{position:sticky;bottom:-15px;background:#e9ede3;padding:9px 0 3px;margin-top:7px;z-index:2}
+@media(max-width:600px){#chipEditModal .chip-dialog{padding:11px!important}#chipEditModal .chip-dialog-title{margin-bottom:7px!important}#chipEditModal .chip-cell{padding:5px 2px!important}#chipEditModal .chip-cell input{min-height:37px!important}#chipEditModal .chip-actions button{min-height:42px!important}}
 </style></head>
 <body>
 <div class="wrap">
@@ -463,7 +469,7 @@ function applyValueColor(input){
   const value=Number(raw);
   input.classList.add(value>0?'value-positive':value<0?'value-negative':'value-zero');
 }
-function renderScoresOnly(){const c=calc(),names=state.players.slice(0,state.mode);$('#scoreHead').innerHTML=`<tr><th>成績</th>${names.map(x=>`<th>${esc(x)}</th>`).join('')}<th></th></tr>`;$('#scoreBody').innerHTML='';state.rows.map(r=>({...r,...balance(r.scores)})).forEach((r,ri)=>{const tr=document.createElement('tr');tr.innerHTML=`<td>#${ri+1}</td>`+names.map((_,i)=>`<td>${r.auto===i?`<div class="auto ${r.values[i]>=0?'positive':'negative'}"><small>自動</small>${fmt(r.values[i])}</div>`:`<input type="text" inputmode="decimal" enterkeyhint="next" data-row="${ri}" data-i="${i}" value="${esc(state.rows[ri].scores[i]||'')}" placeholder="0">`}</td>`).join('')+`<td><button class="btn danger" data-del="${ri}" ${state.rows.length===1?'disabled':''}>削除</button></td>`;$('#scoreBody').appendChild(tr)});const scoreInputs=[...$('#scoreBody').querySelectorAll('input')];if(scoreInputs.length)scoreInputs[scoreInputs.length-1].enterKeyHint='done';scoreInputs.forEach((el,idx)=>{applyValueColor(el);el.oninput=()=>{const rowIndex=+el.dataset.row;state.rows[rowIndex].scores[+el.dataset.i]=el.value;applyValueColor(el)};el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();state.rows[+el.dataset.row].scores[+el.dataset.i]=el.value;const next=scoreInputs[idx+1];if(next){next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',inline:'nearest'})}else{el.blur()}}};el.onblur=()=>setTimeout(()=>{if(document.activeElement?.matches('#scoreBody input,#settlements input'))return;renderScoresOnly()},120)});$('#scoreBody').querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{state.rows.splice(+el.dataset.del,1);renderScoresOnly()});$('#scoreFoot').innerHTML=`<tr><td><b>点数計</b></td>${c.totals.map(v=>`<td class="${v>=0?'positive':'negative'}"><b>${fmt(v)}</b></td>`).join('')}<td></td></tr>`;
+function renderScoresOnly(){const c=calc(),names=state.players.slice(0,state.mode);$('#scoreHead').innerHTML=`<tr><th>成績</th>${names.map(x=>`<th>${esc(x)}</th>`).join('')}<th></th></tr>`;$('#scoreBody').innerHTML='';state.rows.map(r=>({...r,...balance(r.scores)})).forEach((r,ri)=>{const tr=document.createElement('tr');tr.innerHTML=`<td>#${ri+1}</td>`+names.map((_,i)=>`<td>${r.auto===i?`<div class="auto ${r.values[i]>=0?'positive':'negative'}"><small>自動</small>${fmt(r.values[i])}</div>`:`<input type="text" inputmode="decimal" enterkeyhint="next" data-row="${ri}" data-i="${i}" value="${esc(state.rows[ri].scores[i]||'')}" placeholder="0">`}</td>`).join('')+`<td><button class="btn danger" data-del="${ri}" ${state.rows.length===1?'disabled':''}>削除</button></td>`;$('#scoreBody').appendChild(tr)});const scoreInputs=[...$('#scoreBody').querySelectorAll('input')];if(scoreInputs.length)scoreInputs[scoreInputs.length-1].enterKeyHint='done';scoreInputs.forEach((el,idx)=>{applyValueColor(el);el.oninput=()=>{const rowIndex=+el.dataset.row;state.rows[rowIndex].scores[+el.dataset.i]=el.value;applyValueColor(el)};el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();state.rows[+el.dataset.row].scores[+el.dataset.i]=el.value;const next=scoreInputs[idx+1];if(next){next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',inline:'nearest'})}else{el.blur()}}};el.onblur=()=>setTimeout(()=>{if(document.activeElement?.matches('#scoreBody input,#settlements input'))return;renderScoresOnly()},120)});$('#scoreBody').querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{const index=Number(el.dataset.del);if(!Number.isInteger(index)||index<0||index>=state.rows.length||state.rows.length<=1)return;if(!window.confirm(`${index+1}回戦を削除しますか？\nこの回戦の点数が削除されます。`))return;state.rows.splice(index,1);renderScoresOnly();if(typeof scheduleDraftSave==='function')scheduleDraftSave()});$('#scoreFoot').innerHTML=`<tr><td><b>点数計</b></td>${c.totals.map(v=>`<td class="${v>=0?'positive':'negative'}"><b>${fmt(v)}</b></td>`).join('')}<td></td></tr>`;
  const s=$('#settlements');
  s.className='';
  const subtotal=c.totals.map((score,i)=>score*n(state.rate)+c.chip.values[i]*n(state.chipRate));
@@ -1008,5 +1014,27 @@ settleForDraft.onclick=async function(e){
  observer.observe(panel,{attributes:true,attributeFilter:['class']});
  // When the keypad changes focus/value, the existing input event updates the preview.
  refresh();
+})();
+</script><script id="v56-chip-viewport">
+(function(){
+ const modal=document.getElementById('chipEditModal');
+ if(!modal)return;
+ const viewport=window.visualViewport;
+ function resize(){
+  if(!modal.classList.contains('open'))return;
+  const height=viewport?viewport.height:window.innerHeight;
+  const top=viewport?viewport.offsetTop:0;
+  modal.style.top=Math.max(0,top)+'px';
+  modal.style.bottom='auto';
+  modal.style.height=Math.max(150,height)+'px';
+  const dialog=modal.querySelector('.chip-dialog');
+  if(dialog)dialog.style.maxHeight=Math.max(130,height-22)+'px';
+ }
+ function reset(){if(modal.classList.contains('open'))resize();else{modal.style.top='';modal.style.bottom='';modal.style.height='';modal.querySelector('.chip-dialog').style.maxHeight=''}}
+ new MutationObserver(reset).observe(modal,{attributes:true,attributeFilter:['class']});
+ viewport?.addEventListener('resize',resize);
+ viewport?.addEventListener('scroll',resize);
+ window.addEventListener('resize',resize);
+ modal.addEventListener('focusin',e=>{if(e.target.matches('input'))setTimeout(()=>{resize();e.target.scrollIntoView({block:'nearest'})},220)});
 })();
 </script></body></html>
